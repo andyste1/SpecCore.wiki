@@ -200,7 +200,7 @@ The Print() method can output any ASCII characters, and in typical ZX Spectrum f
 Will print an upward "step" shape. 
 There are 24 glyphs in total, assigned to the letters A to X, which should be preceded by the "¬" character when printing:
 
-    ![Built-in glyphs](https://github.com/andyste1/SpecCore/blob/master/SpeccyEngine%20glyphs.png?raw=true)
+![Built-in glyphs](https://github.com/andyste1/SpecCore/blob/master/SpeccyEngine%20glyphs.png?raw=true)
 
 ### User-defined graphics
 In addition to the built-in glyphs, you can also design your own graphics characters. A  character is made up of an 8x8 grid of pixels, and this is how you create one:-
@@ -224,9 +224,9 @@ Print the user-defined graphic in the same way as the built-in glyphs, but speci
 
     Print(0, 0, "¬a");
 
-This will result in our missile graphic:-
+This will result in our missile graphic (which with hindsight could be misinterpreted as something else):-
 
-    ![Rocket](https://github.com/andyste1/SpecCore/blob/master/SpeccyEngine%20rocket.png?raw=true)
+![Rocket](https://github.com/andyste1/SpecCore/blob/master/SpeccyEngine%20rocket.png?raw=true)
 
 ### "Out of frame" animations
 As you saw earlier, DoFrame() is used for animating the game one frame at a time. But what happens when the player's spaceship is hit by a bomb and you want to display a nice explosion animation? Doing this one frame at a time would quickly become tiresome, involving numerous state variables. This is where the methods **RunOutOfFrameAnimationAsync()** and **ForceFrame()** come in.
