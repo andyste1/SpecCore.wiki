@@ -1,14 +1,14 @@
 ## Introduction
-SpeccyEngine is a simple game engine inspired by the Sinclair Basic programming syntax used on the Sinclar ZX Spectrum computer from the 1980s. You can use this engine to create games (and other programs for that matter) that are reminiscent of ZX Spectrum programs. 
+SpeccyEngine is a simple game engine inspired by the Sinclair Basic programming syntax used on the Sinclair ZX Spectrum computer from the 1980s. You can use this engine to create games (and "non-game" for that matter) that are visually reminiscent of ZX Spectrum programs. 
 
-The screen is a 60x40 character (480x320 pixel) screen, with each character being "printable", either with an ASCII character or a "user defined graphic" character. Characters can have a foreground and background colour, and have attributes such as "flash" or "invert". A handful of basic shapes can also be drawn, such as lines and ellipses.
+The screen is a 60x40 character (480x320 pixel) screen, where you can "print" a string - either ASCII or custom glyphs (aka "user defined graphics" if you are familiar with ZX Spectrum programming). Strings can have a foreground and background colour, and attributes such as "flash" or "invert". A handful of basic shapes can also be drawn, such as lines and ellipses.
 
-The game engine's "game loop" runs at 4fps by default, but this is configurable (depending on the style of game you are writing, and how "nostalgic" you feel). It seems to be stable up to around 18fps but struggles beyond this.
+The game engine's "game loop" runs at 4fps by default, but this is configurable (depending on the style of game you are writing, and how "nostalgic" you feel). I have found it stable up to around 18fps.
 
 ## Getting Started
-Download the source and compile it. You'll find a few basic examples that you can try - edit MainWindow.xaml.cs code-behind, and uncomment one of the lines *only* in the constructor.
+Download the source and compile it in Visual Studio. Make sure the **SpecCoreLib.Demo** project is set as the startup project. The solution includes a few simple ready-made examples for you to try: edit MainWindow.xaml.cs code-behind, and uncomment _just one_ of the "new..." lines in the constructor. Make sure the others remain commented out otherwise you'll probably end up with a white screen.
 
-To write your own game or program, add a class that inherits from SpeccyEngine. Implement the necessary constructor, and override the Init() and DoFrame() methods. The class should look something like this:-
+To write your own program, create a WPF Core project and add a class that inherits from SpeccyEngine. Implement the required constructor, and override the Init() and DoFrame() methods. The class should look something like this:-
 
     public class HelloWorld : SpeccyEngine
     {
@@ -23,25 +23,27 @@ To write your own game or program, add a class that inherits from SpeccyEngine. 
         
         protected override async void DoFrame()
         {
+            Print(10, 27, "Hello!");
         }
     }
 
-Note the "async" keyword on DoFrame().    
+Note the "async" keyword on DoFrame().
 
-Wire this up to the UI. Open up the main window code-behind (MainWindow.xaml.cs) and add this line to the constructor, immediately before *InitializeComponent()*:-
+All that remains is to wire this up to the UI: open the main window code-behind (MainWindow.xaml.cs) and add the following line to the constructor, before *InitializeComponent()*:-
 
     new HelloWorld(this);
 
-Running this program will result in a white screen and nothing else. This is a good sign that things are working - now you just need to add code to the above methods to make it do something interesting! This involves writing regular C# code, and utilising methods and properties exposed by the SpeccyEngine base class, for displaying graphics, capturing keypresses, and so on.
+Compile and run the project and you should see your message in the centre of the window. The next step is to make this do something much more interesting! This involves writing C# code, and utilising methods and properties exposed by the SpeccyEngine base class, for displaying graphics, capturing keypresses, and so on. Read on to discover more...
 
 ### Init()
 This is where you initialise your game or program before it starts. Init() runs once, and once only, at startup. You'll rarely use this to be honest - most of the time you could use the constructor to initialise your variables. 
-Init() does provide access to the UI if you need it, but again this probably isn't that useful. You could use it to display a "welcome" screen displaying a high score table, where the user presses a key to start the game. However when the game ends, you'd want to return to the same welcome screen, but Init() isn't called again.
+Init() does provide access to the UI if you need it, but again this isn't all that useful. While you could use it to display a "welcome" screen, you might want to return to this when the game ends, which wouldn't be possible (as Init() isn't called again). You're more likely to use DoFrame(), and implement some kind of "state" enum to control which screens to display (welcome, in-game, game over, etc).
 
 ### DoFrame()
-This is where you render a frame. The method is called four times per second (by default), giving you an experience similar to the kind of games you would spend hours typing in from "ZX Spectrum Magazine".
+This method is called four times per second (by default), and is where you would "render" one frame of your game. The low frame rate gives you an experience similar to the kind of games you would spend hours typing in from "ZX Spectrum Magazine", but this can be increased as mentioned earlier. How to do this is described later.
   
-Think of DoFrame() as the place where you move an enemy spaceship one step to the left, or move the player's character whenever a cursor key is pressed. It's important to understand that whatever graphical operations you perform in here won't result in anything appearing on the screen until DoFrame() exits, allowing the underlying framework to refresh the screen. The code you write in here "blocks" the application, so it is important that you don't do too much, exceeding the frame time (250ms, when FPS=4). 
+Think of DoFrame() as the place where you move an enemy spaceship one unit to the left, or move the player's character if a cursor key is being pressed. It's important to understand that this method "blocks", so any graphical operations you perform in here won't appear on-screen until DoFrame() exits, giving the UI thread a chance to refresh the screen. You should also ensure that you aren't doing too much in DoFrame(). If the frame rate is 4ps then that gives you a maximum of 250ms to do everything that you need to. Don't worry - I've found this to be plenty. The worst that will happen is that your game will slow down if you try to do to much per frame. 
+Sometimes you can't help but stuff a lot into a single frame, for example when initialising the start of a game. Take the "maze" program included in the SpecCoreLib.Demo project. This takes a few seconds to generate a maze, but this isn't an issue as it only happens once when the game starts, and not on every frame.
 
 Take a look at this code:-
 
@@ -54,11 +56,12 @@ Take a look at this code:-
         }
     }
     
-Now, you might expect to see an asterisk travelling across the screen over the course of two seconds, but that's not what will happen. Instead, when DoFrame() exits, you'll see all twenty asterisks appear at the same time. Additionally, that Thread.Sleep() will just slow things right down, effectively dropping the frame rate to one every two seconds.
+Now, you might expect to see a line of asterisks appear across the screen, one every 100 milliseconds, but that's not what will happen. As mentioned earlier, DoFrame() blocks the UI thread, and the screen will only update when the method exits, at which point you'll see the line of all twenty asterisks appear at once. Additionally, that Thread.Sleep() will just slow things right down, resulting in each frame taking two seconds. 
 
-Incidentally, the correct way to achieve this moving asterisk would be something like this:-
+Incidentally, the correct way to achieve the line of asterisks would be something like this:-
 
     private int _col;
+
     ...
 
     public override async DoFrame()
@@ -66,35 +69,37 @@ Incidentally, the correct way to achieve this moving asterisk would be something
         Print(0, _col, "*");
         _col++;
     }
-(You might also want to change the frame rate to 10, to achieve a timing comparable to the earlier code snippet).
+
+(This will also run slower than the previous snippet, as the default frame rate is 4fps).
+There is an alternative way of creating these "embedded" animations, and will be covered later.
 
 
 ## Programming Guide
-If you know C# then there isn't much to SpeccyEngine at all, so I suggest you just read through the following section to learn the methods and properties that are available to you..
+If you know C# then there isn't much to SpeccyEngine at all. I suggest you read through the following section to learn the methods and properties that the library provides.
 
 ### Miscellanous
 #### Clear(Color)
 The Clear() method accepts a System.Windows.Media.Color type and will clear entire screen, setting it to this colour.
 
 #### Scroll()
-The Scroll() method will scroll the entire screen up one row. The bottom row of the screen will be set to the current Paper colour.
+The Scroll() method will scroll the entire screen up one row. The top row will effectively disappear off the top of the screen, and the bottom row will be cleared using the current Paper colour.
 
 #### Beep(int frequency, int duration)
 Produces a beep sound at the given frequency, and for the given duration (in milliseconds). 
 
 #### SetFps(int fps)
-This sets the number of times that DoFrame() is called per second. It seems to be reliable up to around 18fps. Values higher than this have little to no effect.
+This sets the number of times that DoFrame() is called per second. It seems to be reliable up to around 18fps. Higher values seem to have little to no effect.
 
 #### RestoreFps()
-Restores the frame count to the default value (4, at the time of writing this).
+Restores the frame count to the default value of 4.
 
 
 ### Printing Text and Graphics*
-This is what you'll use the most, and allows you to display text and graphics* on the screen. The screen consists of 2,400 characters, arranged into 40 rows x 60 columns. You can print text of any colour to any of these positions.
+The following methods and properties allow you to display text and graphics* on the screen, using different colours and effects. The screen consists of 2,400 characters, arranged into 40 rows x 60 columns.
 **The term "graphics" is used loosely here, and refers to a "user defined graphic" character that gets displayed on the screen, just like any other ASCII character.*
 
 #### Print(int row, int column, string text)
-Prints the given text at the given row and column, using the current Paper and Pen colours. Row and column numbers start at 0, so the row must be 0-39 and the column must be 0-59. Example:-
+Prints the given text at the given row and column, using the current Paper and Pen colours. 'row' must be 0-39 and 'column' must be 0-59. Example:-
 
     Print(0, 0, "Hello");
 Will print the word "Hello" in the top-left corner of the screen.
@@ -102,34 +107,34 @@ Will print the word "Hello" in the top-left corner of the screen.
 ##### Notes
 
  - If the text is too long to fit on the remaining line, it will be truncated at the right-hand edge of the screen. It will *not* wrap to the next line.
- - Printing over existing text will normally overwrite that text, unless the current paper colour is *Colors.Transparent*.
+ - Printing over existing text will replace that text, however you can achieve an "overlay" effect if the current Paper colour is *Colors.Transparent*.
 
 #### Pen
-This property lets you set the foreground colour, which will be applied to any text displayed by all successive calls to Print(). The value is a System.Windows.Media.Color type. E.g.
+This property lets you set the foreground colour, which will be applied to successive calls to Print(), until changed to a new colour. The value is a System.Windows.Media.Color type. E.g.
 
     Pen = Colors.Red;
 
 #### Paper
-This property lets you set the background colour, which will be applied to text displayed by all successive calls to Print(). The value is a System.Windows.Media.Color type. E.g.
+This property lets you set the background colour, which will be applied to successive calls to Print(), until changed to a new colour. The value is a System.Windows.Media.Color type. E.g.
 
     Paper = Colors.Yellow;
 
 #### Flash
-This boolean property lets you set the "flash" mode, which will be applied to all text displayed by all successive 'Print' method calls. When true, the text will alternately switch its foreground and background colours, every half a second approx.
+This boolean property lets you set the "flash" mode, which will be applied to successive calls to Print(), until changed to a new value. When true, the text will alternately switch its foreground and background colours, every half a second approx.
 
     Flash = true;
 *Setting Flash to false does not stop already-printed text from flashing. The updated value will only affect text output by subsequent calls to Print().*
 
 #### GetTextCell(int row, int column)
-Returns information about the character at the given screen position. Often used for "collision detection" during games. Row and column numbers start at 0, so the row must be 0-39 and the column must be 0-59. 
-The TextCell object returned by this method exposes a number of useful properties about the character at that position:-
+Returns information about the character at the given screen position. Often used for "collision detection" during games. 'row' must be 0-39 and 'column' must be 0-59. 
+The _TextCell_ object returned by this method exposes a number of useful properties about the character at that position:-
 
  - **Pen** - the character's foreground colour
  - **Paper** - the character's background colour
  - **Flash** - whether the character's "flash" attribute is set
  - **Invert** - whether the character's "invert" attribute is set
  - **Character** - the character (text) at that position
- - **IsGraphicChar** - indicates whether or not the character is a "user defined graphic" character. If you use this method to query a position where you've printed user defined graphic "¬B" (see later section on user defined graphics), then Character will equal "B" and IsGraphicChar will equal true.
+ - **IsGraphicChar** - indicates whether or not the character is a "user defined graphic" character. If the queried cell contains the glyph "¬B" (see later section on user defined graphics), then 'Character' will equal "B" and 'IsGraphicChar' will equal true.
 
 Example:-
 
@@ -155,10 +160,9 @@ This method draws a circle with the given radius and centred on (x,y), using the
 This method draws an ellipse with the given radii and centred on (x,y), using the current Pen colour.
 
 ##### Notes
-* X values must be in the range 0 to 479, and Y values must be in the range 0 to 319. *Remember that the screen is 60x40 characters, and each character consists of 8x8 pixels*.
-* The attributes Paper, Flash and Invert have no effect on drawing methods
-* Lines and points can be drawn on top of existing text. However text printed on top of drawn shapes will normally replace those sections of the shape, unless the current paper colour is *Colors.Transparent*
-* Shapes will be clipped if they run off the edges of the screen, rather than throw an error.
+* X values must be in the range 0 to 479, and Y values must be in the range 0 to 319 *(the screen is 60x40 characters, and each character is made from a grid of 8x8 pixels)*.
+* The Paper, Flash and Invert attributes have no effect on drawing methods
+* Lines and points can be drawn on over existing text. However text printed on top of drawn shapes will normally replace those areas of the shape, unless the current paper colour is *Colors.Transparent*
 
 
 ### Handling the keyboard
@@ -169,7 +173,7 @@ In a game loop you might want to use the cursor keys to control movement of the 
     int _playerRow, _playerCol; 
     ...
     
-    // Remove the player's "character"
+    // Remove the player's "character" at its current location
     Print(_playerRow, _playerCol, " ");
     
     if (LastKeyPress == Keys.Up && _playerRow > 0)
@@ -181,29 +185,30 @@ In a game loop you might want to use the cursor keys to control movement of the 
         _playerRow++;
     }
     ...
-    // Redraw the player's character
+
+    // Redraw the player's character at its new location
     Print(_playerRow, _playerCol, "*");
         
 
 #### Capturing user input
-Let's say you want to ask for the user's initials to add to a high score table. This is how you do it (note the 'async' keyword):-
+Let's say you want to ask the user to enter their initials to add to a high score table. This is how you do it (note the 'async' keyword):-
 
     var _userName = await InputAsync(10, 20, 3);
-This will display a flashing cursor on the screen at row=10, column=20, allowing a maximum of 3 characters to be typed in. The user must press Enter to submit the input.
+This will display a flashing cursor on the screen at row=10, column=20, limiting the input to a maximum of 3 characters. The user must press Enter to submit the input.
 
-InputAsync() blocks the current call to DoFrame() while it collects the user input, i.e. no further "frames" will be rendered while accepting user input.
+Note that InputAsync() blocks until the user hits Enter. No further "frames" will be rendered while waiting for the user input.
 
 ### Glyphs
-The Print() method can output any ASCII characters, and in typical ZX Spectrum fashion it was common to see characters, spaceships, bullets, and so on, represented by regular characters. Additionally, SpeccyEngine provides a number of "glyph" characters, based on the original Spectrum glyphs and consisting of shapes that you might find useful when rendering a game screen. Glyphs are printed using a special notation, for example:-
+When writing games on the ZX Spectrum using Sinclair Basic, it was possible to use a number of "special characters" - simple shapes and shaded characters that could be used as building blocks for simple graphics. SpeccyEngine provides the same set of special characters, which are printed using a special notation. For example this will print an upward "step" shape:-
 
     Print(0, 0, "¬J");
-Will print an upward "step" shape. 
+
 There are 24 glyphs in total, assigned to the letters A to X, which should be preceded by the "¬" character when printing:
 
 ![Built-in glyphs](https://github.com/andyste1/SpecCore/blob/master/SpeccyEngine%20glyphs.png?raw=true)
 
 ### User-defined graphics
-In addition to the built-in glyphs, you can also design your own graphics characters. A  character is made up of an 8x8 grid of pixels, and this is how you create one:-
+Another concept "borrowed" from Sinclair Basic is that of "user defined graphics", where a programmer can design their own characters resembling spaceships, bullets, and so on. SpeccyEngine lets you do this too! A character is made up of an 8x8 grid of pixels, and this is how you create your own:-
 
     var missile = new[]
        {
@@ -216,34 +221,39 @@ In addition to the built-in glyphs, you can also design your own graphics charac
           "00111100",
           "01100110",
        };
+
+An array of eight strings is created, each containing eight 0s or 1s. This is the pixel design - if you squint really hard, you might just see a missile. To assign this glyph use the following:-
+
     SetGraphicGlyph('a', missile);
 
-An array of eight strings is created, with each string containing eight 0s or 1s. This is the pixel design - if you squint really hard, it might just resemble a missile.
-Next, call the **SetGraphicGlyph()** method, passing it the character you want to assign the graphic to, and the pixel array. The first parameter is a char type, and must be a *lowercase alphabetical character* (a-z).
-Print the user-defined graphic in the same way as the built-in glyphs, but specifying a lowercase character:-
+The first argument is the character that you want to assign the graphic to, which must be a *lowercase alphabetical character* (a-z). The second argument is the string array.
+
+Print the custom glyph in the same way as the built-in glyphs, but specifying a lowercase character:-
 
     Print(0, 0, "¬a");
 
-This will result in our missile graphic (which with hindsight could be misinterpreted as something else):-
-
 ![Rocket](https://github.com/andyste1/SpecCore/blob/master/SpeccyEngine%20rocket.png?raw=true)
 
-### "Out of frame" animations
-As you saw earlier, DoFrame() is used for animating the game one frame at a time. But what happens when the player's spaceship is hit by a bomb and you want to display a nice explosion animation? Doing this one frame at a time would quickly become tiresome, involving numerous state variables. This is where the methods **RunOutOfFrameAnimationAsync()** and **ForceFrame()** come in.
+It's debatable whether this actually looks like a missile...
 
-These methods let you perform a series of "inline" screen printing or drawing operations, during one frame. Note that the app will still "block" while this code is running, but unlike the earlier example of the moving asterisk, here you *can* update the screen during the inline animation. Here's an example:-
+### "Out of frame" animations
+As you saw earlier, DoFrame() is used for animating the game one frame at a time. But what happens when the player's spaceship is hit by a bomb and you want to display a nice explosion animation? Advancing such an animation one frame at a time would quickly become tiresome. This is where the methods **RunOutOfFrameAnimationAsync()** and **ForceFrame()** come in.
+
+These methods let you perform a rudimentary animation during one frame. The app will still "block" while this is happening, but unlike the earlier "asterisk line" example, here you *can* see the screen update during the sequence. 
+
+Here's an example:-
 
     public override async void DoFrame()
     {
         ...
-        if (playerHitByBomb)
+        if (_playerHitByBomb)
         {
             await RunOutOfFrameAnimationAsync(() => RenderPlayerExplosion());
         }
         ...
     }
 
-    ...
+Note the use of the "await" keyword. And here's the method that it calls, which does a simple explosion animation by drawing a series of yellow and orange lines of random lengths:
 
     private void RenderPlayerExplosion()
     {
@@ -255,21 +265,21 @@ These methods let you perform a series of "inline" screen printing or drawing op
         
         for (var i = 0; i < 100; i++)
         {
-            // Draw a line of random length, starting from x,y, alternating
-            // between orange and yellow.
             Pen = i % 2 == 0 ? Colors.Orange : Colors.Yellow;
             Line(x, y, x + rnd.Next(100) - 50, y + rnd.Next(100) - 50);
             
-            // Add a small delay between drawing each line, to slow the animation
-            // down a little.
-            // Remember, this code is being run within a single "frame", so the 
-            // usual FPS doesn't apply here. Without a delay, the lines would be
-            // drawn far too quickly.
             Thread.Sleep(30);
             
-            // This tells the framework that you want to render what's been
-            // printed or drawn so far. In this case, the newly drawn line will
-            // appear on the screen.
             ForceFrame();
         }
     }
+
+Within the "for" loop you'll notice a call to ForceFrame(), which effectively tells the SpeccyEngine framework to "release" the UI thread, allowing it to update based on what graphical operations have just occurred.
+Additionally, there is a "Thread.Sleep" to slow things down a little. Without this the animation would complete too quickly.
+
+As mentioned above, this will block the call to DoFrame(), so nothing else will happen during this time. If you want the alien invaders to continue moving while your player's spaceship explodes then you're out of luck. You'd have to do this frame-by-frame in DoFrame().
+
+And that's it! Have fun and post any successes you have on Twitter or Instagram using the #SpeccyEngine tag!
+
+Andy
+
