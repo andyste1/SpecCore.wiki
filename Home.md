@@ -5,8 +5,15 @@ The screen is a 60x40 character (480x320 pixel) screen, where you can "print" a 
 
 The game engine's "game loop" runs at 4fps by default, but this is configurable (depending on the style of game you are writing, and how "nostalgic" you feel). I have found it stable up to around 18fps.
 
+## Running the demos
+Download the source and open it in Visual Studio. Set the **SpecCoreLib.Demo** project is set as the startup project. The solution includes a few basic sample games to try: edit the MainWindow.xaml.cs code-behind and uncomment _just one_ of the "new..." lines in the constructor. Make sure the others remain commented out otherwise you'll probably end up with a white screen.
+Each of these lines launches a separate game:
+* MazeGame - a simple maze puzzle
+* SpaceRaiders - shoot through the force field to destroy the mother ship while avoiding its bombs
+* Sabotage - plant a bomb in the warehouse to cause maximum damage, while avoiding the security guards
+* TestCard - demonstrates a few basic capabilities (follow the on-screen prompts)
+
 ## Getting Started
-Download the source and compile it in Visual Studio. Make sure the **SpecCoreLib.Demo** project is set as the startup project. The solution includes a few simple ready-made examples for you to try: edit MainWindow.xaml.cs code-behind, and uncomment _just one_ of the "new..." lines in the constructor. Make sure the others remain commented out otherwise you'll probably end up with a white screen.
 
 To write your own program, create a WPF Core project and add a class that inherits from SpeccyEngine. Implement the required constructor, and override the Init() and DoFrame() methods. The class should look something like this:-
 
