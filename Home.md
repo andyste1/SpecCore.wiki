@@ -15,7 +15,7 @@ Each of these lines launches a separate game:
 
 ## Getting Started
 
-To write your own program, create a WPF Core project and add a class that inherits from SpeccyEngine. Implement the required constructor, and override the Init() and DoFrame() methods. The class should look something like this:-
+To write your own program, create a WPF Core project and add a class that inherits from SpeccyEngine (this type can be found in the "SpecCoreLib" project). Implement the required constructor, and override the Init() and DoFrame() methods. The class should look something like this:-
 
     public class HelloWorld : SpeccyEngine
     {
